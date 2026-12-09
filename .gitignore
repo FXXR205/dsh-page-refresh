@@ -1,6 +1,7 @@
 .tmp/
 .ssh/
 tmpkeys/
+截图/
 .dsh-vision-router/
 node_modules/
 __pycache__/
