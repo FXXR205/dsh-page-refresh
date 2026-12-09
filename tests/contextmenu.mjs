@@ -138,9 +138,9 @@ check(opens.length === 1 && opens[0].target.value.sessionId === 'sess-1', 'open 
 check(opens.length === 1 && opens[0].point.x === 11 && opens[0].point.y === 22, 'open point should equal pointer coords')
 check(ev.defaultPrevented === true, 'blank point should preventDefault to suppress native menu')
 
-// 5) 文字块上：不开（方案 A 用 elementFromPoint 判定，命中含文字的消息块即让路）
-reset(); const txt = new Element('p', { match: (sel) => sel.includes('p') }); txt.textContent = '你好'; txt.parentElement = scroller; hooks.elementAt = () => txt
-fire(); check(opens.length === 0, 'text block point must not open')
+// 5) 文字块上：也接管（方案 B 宽松；普通文字不再是让路条件）
+reset(); const txt = new Element('p', { match: (sel) => sel.split(',').map((s) => s.trim()).includes('p') }); txt.textContent = '你好'; txt.parentElement = scroller; hooks.elementAt = () => txt
+fire(); check(opens.length === 1, 'plain text block should open under plan B')
 
 // 5b) 吸附不误判：命中纯布局空白、即便 caret 吸附到最近文字，也应弹出
 reset(); hooks.caretAt = () => ({ startContainer: { nodeType: 3, textContent: '你好' } })
@@ -175,4 +175,4 @@ if (failures.length > 0) {
   for (const f of failures) console.log('  ' + f)
   process.exit(1)
 }
-console.log('context-menu: all checks passed (blank opens; text/code/composer/sidebar/selection/outside/prevented skipped; caret-snap not misjudged)')
+console.log('context-menu: all checks passed (plan B: blank+text open; code/composer/sidebar/selection/outside/prevented skipped)')
