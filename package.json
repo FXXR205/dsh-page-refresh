@@ -1,6 +1,6 @@
 {
   "name": "dsh-page-refresh",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "给 DSH Web 界面加一个随时可按的「刷新页面」入口：对话页快捷键、头部按钮、「⋯ 更多操作」菜单与正文空白处右键，并在刷新后恢复对话滚动位置。",
   "keywords": [
     "dsh",
