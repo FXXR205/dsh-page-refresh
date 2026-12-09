@@ -40,7 +40,7 @@ DSH 本身的刷新入口有两个限制：
 2. 落点或祖先命中 `a / button / input / textarea / select / label / [contenteditable] / img / video / audio / canvas / svg / pre / code` 就让路（链接、控件、媒体、代码块不接管）。
 3. 落在输入区座位 `[data-conversation-region="composer"]` 内就让路。
 4. 有选中文字（`window.getSelection()` 非折叠）就让路，把原生「复制」让出来。
-5. 用 `document.caretRangeFromPoint(x, y)` 看该点是否落在非空白文字上；落在文字上就让路（这也绕开了 `getComputedStyle(el).cursor` 读不出 I 型光标的问题）。
+5. 命中元素必须是滚动体本身、或**不含文字/图片/控件的纯布局容器**；落在任何含文字的消息块（`p/span/li…`）上一律让路。这里**不再用** `caretRangeFromPoint` 吸附判据——它会把光标吸附到最近一行文字，导致文字旁边/块间的空白被误判成「在文字上」（v0.2.1 修正，方案 A）。
 6. 事件已被别人 `preventDefault()`（图片/文件引用/代码块/交付物/面包屑的 `getTriggerProps`）就让路。
 
 命中空白后用 `ctx.contextMenus.open({ kind: 'pageRefresh', value: { sessionId } }, { x, y })` 弹出宿主同一套 DOM 菜单（`dsh-client-ui-context-menu` 的共享弹层），所以视觉、键位提示、悬停、键盘导航都与「⋯ 更多操作」一致。
@@ -85,3 +85,8 @@ dsh plugin --profile desktop add link:<本目录绝对路径>
 ```
 
 然后在生成出来的 `cordis.patch.yml` 里确认已插入本插件，重启 DSH 生效。
+
+## 更新记录
+
+- **v0.2.1（2026-12-09）**：正文右键「空白」判定改为严格方案 A（`elementFromPoint` 落在滚动体/纯布局容器才弹，落在含文字消息块一律让路，根治 caret 吸附误判）；「刷新页面」菜单项补上刷新图标（宿主 `contextMenu.icon` 槽 + `action.icon.key`）。
+- **v0.2.0（2026-12-08）**：头部按钮改用宿主 `Button`/`Tooltip`/`IconRefreshOutlineRegular`；新增正文空白处右键；「右键菜单」文案更正为「⋯ 更多操作」。

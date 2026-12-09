@@ -77,11 +77,12 @@ let loaded = null
 globalThis.window.__ModuleLoader__ = { load({ factory }) { loaded = factory(fakeRequire) } }
 const contributions = []
 const opens = []
+const slotRegs = []
 const ctx = {
   locale: { register: () => () => {}, bind: () => (k) => ({ refreshPage: '刷新页面', refreshing: '正在刷新…' })[k] ?? k },
   effect: (fn) => { const cleanup = fn(); return typeof cleanup === 'function' ? cleanup : () => {} },
   shortcuts: { register: () => () => {}, catalog: { getSnapshot: () => [{ id: 'page-refresh.reload', keys: ['Ctrl', 'Alt', 'R'] }] } },
-  slots: { inject: (n, fn) => fn(), register: () => () => {} },
+  slots: { inject: (n, fn) => fn(), register: (opts) => { slotRegs.push(opts); return () => {} } },
   contextMenus: {
     register: (entry) => { contributions.push(entry); return () => {} },
     open: (target, point) => { opens.push({ target, point }) },
@@ -111,6 +112,8 @@ check(actions.length === 1, 'pageRefresh should yield exactly one action')
 check(actions[0].id === 'reload', 'action id should be reload')
 check(actions[0].commandId === 'page-refresh.reload', 'action must carry commandId for shortcut hint')
 check(typeof actions[0].run === 'function', 'action must expose run')
+check(actions[0].icon && actions[0].icon.key === 'page-refresh.action', 'action must carry icon.key for menu icon')
+check(slotRegs.some((s) => s.name === 'contextMenu.icon' && s.key === 'page-refresh.action'), 'contextMenu.icon slot must be registered with matching key')
 
 // 3) 抓取 document 上的 contextmenu 处理器
 const handler = (listeners['contextmenu'] || [])[0]
@@ -135,9 +138,13 @@ check(opens.length === 1 && opens[0].target.value.sessionId === 'sess-1', 'open 
 check(opens.length === 1 && opens[0].point.x === 11 && opens[0].point.y === 22, 'open point should equal pointer coords')
 check(ev.defaultPrevented === true, 'blank point should preventDefault to suppress native menu')
 
-// 5) 文字上：不开
+// 5) 文字块上：不开（方案 A 用 elementFromPoint 判定，命中含文字的消息块即让路）
+reset(); const txt = new Element('p', { match: (sel) => sel.includes('p') }); txt.textContent = '你好'; txt.parentElement = scroller; hooks.elementAt = () => txt
+fire(); check(opens.length === 0, 'text block point must not open')
+
+// 5b) 吸附不误判：命中纯布局空白、即便 caret 吸附到最近文字，也应弹出
 reset(); hooks.caretAt = () => ({ startContainer: { nodeType: 3, textContent: '你好' } })
-fire(); check(opens.length === 0, 'text point must not open')
+fire(); check(opens.length === 1, 'pure-layout blank with nearby caret text must still open (no caret snapping)')
 
 // 6) 代码块 pre 上：不开
 reset(); const pre = new Element('pre', { match: (sel) => sel.includes('pre') }); pre.parentElement = scroller; hooks.elementAt = () => pre
@@ -168,4 +175,4 @@ if (failures.length > 0) {
   for (const f of failures) console.log('  ' + f)
   process.exit(1)
 }
-console.log('context-menu: ' + 11 + ' checks passed (blank opens; text/code/composer/sidebar/selection/outside/prevented skipped)')
+console.log('context-menu: all checks passed (blank opens; text/code/composer/sidebar/selection/outside/prevented skipped; caret-snap not misjudged)')
