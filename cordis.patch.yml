@@ -1,0 +1,15 @@
+# ============================================================================
+# dsh-page-refresh —— DSH bundle patch
+# ============================================================================
+# 这是插件的挂载声明：DSH 启动时按 bundle 层栈叠加各插件 patch，本文件把
+# dsh-page-refresh 这一行插入 Web profile 的配置树。行 id 必须与包名一致。
+#
+# 安装：
+#   dsh plugin --profile desktop add link:<本目录绝对路径>
+# 或发布后：
+#   dsh plugin --profile desktop add dsh-page-refresh
+# ============================================================================
+
+- insert:
+    - id: dsh-page-refresh
+      name: dsh-page-refresh
